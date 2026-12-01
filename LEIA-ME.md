@@ -38,6 +38,22 @@ Pelo terminal, também funciona: `./gradlew assembleRelease`.
 
 ---
 
+## Área de Cardápios
+
+O aplicativo tem duas áreas, ligadas pelo botão no topo da tela:
+
+- **Acompanhamento**: pacientes, anamnese, antropometria, bioimpedância, fotos do corpo, evolução e relatório em PDF.
+- **Cardápios**: cardápio, estrutura, acompanhamento das refeições, cardápios prontos, patologias, nutrição esportiva, substituições, pré e pós-treino, suplementos, materiais, alimentos, perfis e ajustes.
+
+Cada área tem a sua própria lista de pacientes. No aplicativo, os dados dos Cardápios ficam no aparelho.
+Para trazer os dados do claude.ai: no app Cardápios Personalizados (claude.ai), toque em Ajustes → Exportar dados; no aplicativo, abra Cardápios → Ajustes → Importar dados.
+O portal em que o paciente envia fotos das refeições e a análise automática das fotos funcionam só no claude.ai.
+
+O gerador de PDF dos cardápios (`jspdf.umd.min.js`) é baixado automaticamente na compilação pelo GitHub. Para compilar no Android Studio, baixe antes
+https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js para a pasta `app/src/main/assets/`.
+
+---
+
 ## Seus dados
 
 - **Onde ficam:** num arquivo privado do app, no aparelho. Se você ativar o backup do Google no Android (Configurações → Google → Backup), o próprio Android faz cópia dos dados do app e os restaura num aparelho novo.

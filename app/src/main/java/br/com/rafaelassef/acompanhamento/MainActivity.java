@@ -55,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
     private ValueCallback<Uri[]> retornoArquivo;
     private String backupPendente;
     private byte[] pdfPendente;
+    private byte[] arquivoPendente;
     private Uri fotoCamera;
     private File fotoCameraArquivo;
 
@@ -109,6 +110,25 @@ public class MainActivity extends AppCompatActivity {
                 }
                 pdfPendente = null;
                 executarJs("window.__pdfResult && window.__pdfResult('" + resultado + "')");
+            });
+
+    /** Salvar um arquivo exportado (dados dos cardápios, backup) onde o usuário escolher. */
+    private final ActivityResultLauncher<String> salvarArquivo = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/octet-stream"), uri -> {
+                String resultado;
+                if (uri == null) {
+                    resultado = "cancel";
+                } else {
+                    resultado = "erro";
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        if (os != null && arquivoPendente != null) {
+                            os.write(arquivoPendente);
+                            resultado = "ok";
+                        }
+                    } catch (Exception ignored) { }
+                }
+                arquivoPendente = null;
+                executarJs("window.__fileResult && window.__fileResult('" + resultado + "')");
             });
 
     @Override
@@ -309,6 +329,69 @@ public class MainActivity extends AppCompatActivity {
             File pasta = new File(getFilesDir(), "fotos");
             if (!pasta.exists()) pasta.mkdirs();
             return new File(pasta, id + ".jpg");
+        }
+
+        private AtomicFile arquivoChave(String chave) {
+            if (chave == null || !chave.matches("[a-z0-9_-]{1,40}")) return null;
+            File pasta = new File(getFilesDir(), "kv");
+            if (!pasta.exists()) pasta.mkdirs();
+            return new AtomicFile(new File(pasta, chave + ".json"));
+        }
+
+        /** Lê os dados guardados de uma área do app (por exemplo, "cardapios"); "" se ainda não houver. */
+        @JavascriptInterface
+        public String kvGet(String chave) {
+            synchronized (trava) {
+                AtomicFile af = arquivoChave(chave);
+                if (af == null || !af.getBaseFile().exists()) return "";
+                try (InputStream in = af.openRead()) {
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] bloco = new byte[65536];
+                    int n;
+                    while ((n = in.read(bloco)) > 0) buf.write(bloco, 0, n);
+                    return buf.toString("UTF-8");
+                } catch (Exception e) {
+                    return "";
+                }
+            }
+        }
+
+        /** Grava os dados de uma área do app de forma segura (nunca deixa o arquivo pela metade). */
+        @JavascriptInterface
+        public boolean kvSet(String chave, String valor) {
+            synchronized (trava) {
+                AtomicFile af = arquivoChave(chave);
+                if (af == null) return false;
+                FileOutputStream out = null;
+                try {
+                    out = af.startWrite();
+                    out.write(valor.getBytes(StandardCharsets.UTF_8));
+                    af.finishWrite(out);
+                    return true;
+                } catch (Exception e) {
+                    if (out != null) af.failWrite(out);
+                    return false;
+                }
+            }
+        }
+
+        /** Abre a tela do Android para escolher onde salvar um arquivo exportado. */
+        @JavascriptInterface
+        public void saveFile(String nomeArquivo, String base64) {
+            try {
+                arquivoPendente = Base64.decode(base64, Base64.DEFAULT);
+            } catch (Exception e) {
+                executarJs("window.__fileResult && window.__fileResult('erro')");
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    salvarArquivo.launch(nomeArquivo);
+                } catch (ActivityNotFoundException e) {
+                    arquivoPendente = null;
+                    executarJs("window.__fileResult && window.__fileResult('erro')");
+                }
+            });
         }
 
         /** Grava uma foto do corpo (JPEG em base64) num arquivo privado do app. */

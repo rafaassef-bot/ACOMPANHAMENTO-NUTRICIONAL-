@@ -19,6 +19,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Baixar o gerador de PDF dos cardápios
+        run: curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o app/src/main/assets/jspdf.umd.min.js
+
       - name: Compilar o aplicativo
         run: |
           chmod +x gradlew

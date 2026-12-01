@@ -8,5 +8,6 @@
     <device-transfer>
         <include domain="file" path="pacientes.json" />
         <include domain="file" path="fotos/" />
+        <include domain="file" path="kv/" />
     </device-transfer>
 </data-extraction-rules>
